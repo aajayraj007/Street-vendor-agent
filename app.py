@@ -6,6 +6,8 @@ Main Streamlit application entry point.
 import io
 import os
 import base64
+import re
+from urllib.parse import quote
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -1110,40 +1112,83 @@ def page_upi_payments():
                 _generate_qr(upi_id, payee_name, amount, note)
 
 
+# ---------------------------------------------------------------------------
+# UPI ID validator – must be of the form  localpart@handle
+# ---------------------------------------------------------------------------
+_UPI_RE = re.compile(r'^[a-zA-Z0-9._\-]{2,256}@[a-zA-Z]{2,64}$')
+
+
+def _validate_upi_id(upi_id: str) -> str | None:
+    """Return an error string if the UPI ID is invalid, else None."""
+    upi_id = upi_id.strip()
+    if not upi_id:
+        return "UPI ID cannot be empty."
+    if not _UPI_RE.match(upi_id):
+        return (
+            f"**'{upi_id}'** does not look like a valid UPI ID.  "
+            "A valid UPI ID must follow the format `localpart@handle`  "
+            "(e.g. `meena@upi`, `9876543210@paytm`, `name@oksbi`).  "
+            "Please correct it and try again."
+        )
+    return None
+
+
 def _generate_qr(upi_id: str, payee_name: str, amount: str, note: str):
     """Generate a UPI QR code using qrcode library."""
+
+    # --- Validate UPI ID first ---
+    upi_id = upi_id.strip()
+    err = _validate_upi_id(upi_id)
+    if err:
+        st.error(err)
+        return
+
+    payee_name = payee_name.strip()
+
     try:
-        import qrcode
+        import qrcode  # type: ignore
         from PIL import Image  # noqa: F401 – required by qrcode internally
 
-        # Build UPI deep-link string
-        upi_string = f"upi://pay?pa={upi_id}&pn={payee_name}"
+        # --- Build UPI deep-link string with proper URL-encoding ---
+        # RFC 3986 §  safe='' means only unreserved chars are left as-is;
+        # spaces → %20, Hindi/special chars fully percent-encoded.
+        upi_string = (
+            "upi://pay"
+            f"?pa={quote(upi_id, safe='')}"
+            f"&pn={quote(payee_name, safe='')}"
+        )
         if amount:
-            upi_string += f"&am={amount}"
+            amount = amount.strip()
+            upi_string += f"&am={quote(amount, safe='')}"
         if note:
-            upi_string += f"&tn={note}"
+            note = note.strip()
+            upi_string += f"&tn={quote(note, safe='')}"
         upi_string += "&cu=INR"
 
-        # Generate QR
-        qr = qrcode.QRCode(version=1, box_size=10, border=4)
+        # --- Generate high-resolution QR (box_size=15 → ~600 px image) ---
+        qr = qrcode.QRCode(
+            version=None,                           # auto-select smallest version
+            error_correction=qrcode.constants.ERROR_CORRECT_H,  # 30% damage tolerance
+            box_size=15,                            # 15 px per module → hi-res
+            border=4,                               # 4-module quiet zone (spec minimum)
+        )
         qr.add_data(upi_string)
         qr.make(fit=True)
-        img = qr.make_image(fill_color="#1a6b2f", back_color="white")
+        img = qr.make_image(fill_color="black", back_color="white")
 
-        # Convert to bytes for display and download
+        # --- Encode for display & download ---
         buf = io.BytesIO()
         img.save(buf, format="PNG")
         buf.seek(0)
         img_bytes = buf.getvalue()
-
-        # Encode for HTML display
         img_b64 = base64.b64encode(img_bytes).decode()
 
         col1, col2, col3 = st.columns([1, 2, 1])
         with col2:
             st.markdown(
                 f'<div class="qr-container">'
-                f'<img src="data:image/png;base64,{img_b64}" style="width:200px;height:200px">'
+                f'<img src="data:image/png;base64,{img_b64}" '
+                f'style="width:100%;max-width:240px;height:auto">'
                 f'<p>{payee_name}</p>'
                 f'<span style="color:#57606a;font-size:0.85rem">{upi_id}</span>'
                 f'</div>',
@@ -1153,25 +1198,35 @@ def _generate_qr(upi_id: str, payee_name: str, amount: str, note: str):
             st.download_button(
                 "📥 Download QR Code (PNG)",
                 data=img_bytes,
-                file_name=f"{payee_name.replace(' ','_')}_UPI_QR.png",
+                file_name=f"{payee_name.replace(' ', '_')}_UPI_QR.png",
                 mime="image/png",
                 use_container_width=True,
             )
 
         st.success(
-            f"✅ QR Code generated for **{payee_name}** ({upi_id}). "
+            f"✅ QR Code generated for **{payee_name}** (`{upi_id}`).  "
             f"Print this and display it at your stall!"
         )
         st.info(
-            "💡 **Tip**: Print in A5 or A4 size, laminate it, and place at the front of your stall. "
-            "All UPI apps (PhonePe, GPay, Paytm, BHIM) can scan this QR code!"
+            "💡 **Tip**: Print in A5 or A4 size, laminate it, and place at the front of your stall.  "
+            "All UPI apps (PhonePe, GPay, Paytm, BHIM) can scan this QR code.  \n"
+            "⚠️ **Always verify** the payment has arrived in your bank app before handing over goods."
         )
+
+        # Show the encoded UPI string for transparency / debugging
+        with st.expander("🔍 View UPI Payment String"):
+            st.code(upi_string, language="text")
 
     except ImportError:
         st.error(
             "QR code library not installed. Run: `pip install qrcode[pil]`"
         )
-        st.markdown(f"**Your UPI String**: `{f'upi://pay?pa={upi_id}&pn={payee_name}&cu=INR'}`")
+        # Still show a correctly-encoded fallback string
+        fallback = (
+            f"upi://pay?pa={quote(upi_id, safe='')}"
+            f"&pn={quote(payee_name, safe='')}&cu=INR"
+        )
+        st.markdown(f"**Your UPI String**: `{fallback}`")
         st.info("You can paste this UPI string into any free online QR code generator.")
 
 
