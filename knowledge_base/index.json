@@ -1,0 +1,98 @@
+{
+  "version": "1.0",
+  "documents": [
+    {
+      "id": "gov_schemes",
+      "file": "government_schemes.md",
+      "title": "Government Schemes for Street Vendors",
+      "language": "en",
+      "keywords": [
+        "PM SVANidhi", "MUDRA", "PMEGP", "NULM", "loan", "scheme", "government",
+        "subsidy", "grant", "registration", "certificate of vending", "ULB",
+        "Stand-Up India", "GST", "Jan Dhan", "Aadhaar", "DBT", "cashback",
+        "street vendor scheme", "micro credit", "working capital"
+      ],
+      "sections": [
+        "PM SVANidhi",
+        "MUDRA Yojana",
+        "PMEGP",
+        "DAY-NULM",
+        "Stand-Up India",
+        "GST for Small Vendors",
+        "Digital Payment Benefits",
+        "State-Specific Schemes"
+      ]
+    },
+    {
+      "id": "digital_payments",
+      "file": "digital_payments.md",
+      "title": "Digital Payments Guide",
+      "language": "en",
+      "keywords": [
+        "UPI", "QR code", "BHIM", "PhonePe", "Google Pay", "GPay", "Paytm",
+        "digital payment", "online payment", "payment setup", "merchant",
+        "cashback", "transaction", "PIN", "bank", "mobile payment",
+        "scan and pay", "Amazon Pay", "MDR", "NPCI"
+      ],
+      "sections": [
+        "Why Accept Digital Payments",
+        "UPI Setup",
+        "QR Code Setup",
+        "Managing Transactions",
+        "PM SVANidhi Cashback",
+        "Security Tips",
+        "Helplines"
+      ]
+    },
+    {
+      "id": "business_tips",
+      "file": "business_tips.md",
+      "title": "Business Tips for Street Vendors",
+      "language": "en",
+      "keywords": [
+        "pricing", "location", "profit", "cost", "margin", "sales", "customer",
+        "supplier", "record keeping", "accounting", "Khatabook", "OkCredit",
+        "FSSAI", "food safety", "competition", "loyalty", "expand", "grow",
+        "business plan", "seasonal", "festive", "bulk"
+      ],
+      "sections": [
+        "Choosing Location",
+        "Timing Your Business",
+        "Pricing Your Products",
+        "Increasing Sales",
+        "Record Keeping",
+        "Growing Your Business",
+        "Legal and Compliance",
+        "FSSAI Registration"
+      ]
+    },
+    {
+      "id": "marketing_guide",
+      "file": "marketing_guide.md",
+      "title": "Marketing Guide for Street Vendors",
+      "language": "en",
+      "keywords": [
+        "marketing", "WhatsApp", "social media", "Facebook", "Instagram",
+        "Google My Business", "signage", "festival", "loyalty program",
+        "word of mouth", "customer retention", "referral", "content",
+        "advertisement", "promotion", "brand", "online presence"
+      ],
+      "sections": [
+        "Word-of-Mouth Marketing",
+        "WhatsApp Marketing",
+        "Google My Business",
+        "Social Media",
+        "Physical Signage",
+        "Festival Marketing",
+        "Customer Loyalty",
+        "Content Ideas"
+      ]
+    }
+  ],
+  "metadata": {
+    "total_documents": 4,
+    "languages_supported": ["en", "hi", "ta", "mr"],
+    "last_updated": "2024-01",
+    "target_audience": "Indian street vendors"
+  }
+}

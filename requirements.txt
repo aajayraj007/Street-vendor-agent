@@ -1,0 +1,23 @@
+# StreetSmart AI – Requirements
+# Install with:  pip install -r requirements.txt
+#
+# All packages are optional-graceful:
+#   - Without ibm-watsonx-ai  → Demo Mode activates automatically
+#   - Without qrcode / Pillow → QR page shows a fallback UPI string
+#   - Without python-dotenv   → Credentials must be set as real env vars
+
+# ── Core framework ───────────────────────────────────────────────────────────
+streamlit>=1.32.0,<2.0.0
+
+# ── IBM watsonx.ai Runtime SDK ───────────────────────────────────────────────
+# Official package: https://pypi.org/project/ibm-watsonx-ai/
+# Provides APIClient, Credentials, ModelInference, GenTextParamsMetaNames
+ibm-watsonx-ai>=1.0.10
+
+# ── Environment variable management ─────────────────────────────────────────
+python-dotenv>=1.0.0
+
+# ── QR code generation ───────────────────────────────────────────────────────
+# The [pil] extra installs Pillow automatically
+qrcode[pil]>=7.4.0
+Pillow>=10.0.0
