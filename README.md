@@ -139,5 +139,62 @@ Check business profiles, pricing suggestions, QR generation, marketing content, 
 This project is developed for educational and demonstration purposes.
 
 ---
+## 🚀 Project Outcomes
+
+StreetSmart AI aims to help small street vendors adopt digital tools and improve their business operations.
+
+- Simplifies digital business management.
+- Provides AI-powered pricing and marketing suggestions.
+- Encourages digital payments through UPI QR codes.
+- Helps vendors discover relevant government schemes.
+- Supports multilingual business assistance.
+- Provides accessible information through a simple web interface.
+
+## 🧪 Testing Summary
+
+| Feature | Testing Status |
+|---|---|
+| Business Profile Generator | Tested |
+| Smart Pricing Suggestions | Tested |
+| UPI QR Code Generator | Tested |
+| Marketing Content Generator | Tested |
+| Government Schemes | Tested |
+| Business Visibility | Tested |
+| Ask Anything | Tested |
+| English and Tamil responses | Tested |
+
+## 🔮 Future Enhancements
+
+- Vendor registration and individual profiles.
+- Persistent business information.
+- Support for more Indian regional languages.
+- Integration with verified government scheme databases.
+- Improved local market price information.
+- Secure payment-provider integration.
+
+## 👨‍💻 Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Application development |
+| Streamlit | Web interface |
+| IBM watsonx.ai | AI model runtime |
+| IBM Granite | AI-powered responses |
+| Markdown and JSON | Knowledge base and indexing |
+| QR Code library | UPI QR generation |
+| GitHub | Version control and hosting |
+
+## 🙏 Acknowledgements
+
+- IBM for watsonx.ai and Granite technology.
+- Streamlit for the web application framework.
+- Open-source Python community.
+- Government of India resources for public scheme information.
+
+---
+
+**Project:** StreetSmart AI – Street Vendor Digitalization Agent
+
+**GitHub:** https://github.com/aajayraj007/Street-vendor-agent
 
 **Made with ❤️ for India's street vendors | Powered by IBM technology**
