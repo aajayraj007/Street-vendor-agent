@@ -1,63 +1,66 @@
-﻿# -------------------------------------------------------
-# SECRETS – never upload these to GitHub
-# -------------------------------------------------------
+
+# Secrets - never upload credentials
 .env
 *.env
 .env.*
 !.env.example
+.envrc
 
-# -------------------------------------------------------
 # Python
-# -------------------------------------------------------
 __pycache__/
 *.py[cod]
 *$py.class
-*.pyo
-*.pyd
 *.so
 *.egg
 *.egg-info/
-dist/
+.Python
 build/
-eggs/
-parts/
-var/
-sdist/
+dist/
 develop-eggs/
-.installed.cfg
-lib/
-lib64/
+.eggs/
+wheels/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+cython_debug/
 
-# -------------------------------------------------------
 # Virtual environments
-# -------------------------------------------------------
 venv/
 .venv/
 env/
 ENV/
-env.bak/
-venv.bak/
 .conda/
+.pixi/
 
-# -------------------------------------------------------
-# Streamlit
-# -------------------------------------------------------
+# Streamlit secrets
 .streamlit/secrets.toml
 
-# -------------------------------------------------------
-# IDE / OS artefacts
-# -------------------------------------------------------
+# IDE and OS
 .idea/
 .vscode/
-*.swp
-*.swo
 .DS_Store
 Thumbs.db
-desktop.ini
 
-# -------------------------------------------------------
-# Logs and temp files
-# -------------------------------------------------------
+# Logs and temporary files
 *.log
 *.tmp
 *.bak
+tempCodeRunnerFile.py
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Packaging
+MANIFEST
+*.manifest
+*.spec
+
+# Documentation builds
+docs/_build/
+site/
