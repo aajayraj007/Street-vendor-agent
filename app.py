@@ -1083,39 +1083,96 @@ def page_upi_payments():
         st.markdown("### 🔲 Generate Your UPI QR Code")
         st.markdown("*Fill in your details to create a downloadable QR code for your stall.*")
 
+        # --- Input type selector ---
+        input_type = st.radio(
+            "How would you like to identify your payment address?",
+            ["UPI ID  (e.g. name@okaxis)", "Mobile Number  (10-digit)"],
+            horizontal=True,
+            key="qr_input_type",
+        )
+        use_mobile = input_type.startswith("Mobile")
+
         c1, c2 = st.columns(2)
         with c1:
-            upi_id = st.text_input(
-                "Your UPI ID *",
-                placeholder="e.g., meena@upi or 9876543210@paytm",
-                help="Your UPI ID from BHIM / PhonePe / Paytm"
-            )
+            if use_mobile:
+                mobile_raw = st.text_input(
+                    "Your Registered Mobile Number *",
+                    placeholder="e.g., 9876543210 or +919876543210",
+                    help=(
+                        "Enter the 10-digit mobile number registered with your bank / UPI app. "
+                        "This app cannot verify whether the number is linked to UPI — "
+                        "you must confirm this in your BHIM / PhonePe / Paytm app first."
+                    ),
+                )
+                upi_id = ""
+            else:
+                mobile_raw = ""
+                upi_id = st.text_input(
+                    "Your UPI ID *",
+                    placeholder="e.g., ajay@okaxis, shop@paytm, merchant@ybl",
+                    help=(
+                        "Copy your UPI ID exactly as shown in BHIM / PhonePe / Paytm. "
+                        "Format: localpart@handle — do not change the handle suffix."
+                    ),
+                )
+
             payee_name = st.text_input(
-                "Your Name / Business Name *",
-                placeholder="e.g., Meena Devi"
+                "Business / Merchant Name *",
+                placeholder="e.g., Meena's Tiffin",
+                help=(
+                    "This name appears on the payer's screen. "
+                    "It is a display label only — it is NOT verified against any bank account."
+                ),
             )
         with c2:
             amount = st.text_input(
-                "Fixed Amount (optional)",
+                "Fixed Amount ₹ (optional)",
                 placeholder="Leave empty for customer to enter",
-                help="Enter a fixed amount if all transactions are the same price"
+                help="Enter a fixed amount only if every transaction is the same price.",
             )
-            note = st.text_input(
-                "Payment Note (optional)",
-                placeholder="e.g., Tiffin payment"
-            )
+            if use_mobile:
+                st.markdown(
+                    '<div class="feature-card" style="margin-top:0.3rem">'
+                    '<h3 style="font-size:0.9rem;margin-bottom:0.4rem">ℹ️ Mobile Number & UPI</h3>'
+                    '<p style="font-size:0.85rem;margin:0">'
+                    'A mobile number must be <b>registered</b> with a UPI app before it can receive payments. '
+                    'This tool cannot verify that — only your payment app can confirm it. '
+                    'If you are unsure, open <b>BHIM / PhonePe / Paytm</b>, go to your profile, '
+                    'and copy your exact UPI ID (e.g. <code>9876543210@paytm</code>). '
+                    'Then switch to <b>UPI ID</b> mode above.'
+                    '</p></div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    '<div class="feature-card" style="margin-top:0.3rem">'
+                    '<h3 style="font-size:0.9rem;margin-bottom:0.4rem">ℹ️ Where to find your UPI ID</h3>'
+                    '<p style="font-size:0.85rem;margin:0">'
+                    'Open <b>BHIM / PhonePe / Paytm / GPay</b> → Profile → UPI ID. '
+                    'Common formats: <code>name@upi</code>, <code>number@paytm</code>, '
+                    '<code>name@okaxis</code>, <code>name@ybl</code>.'
+                    '</p></div>',
+                    unsafe_allow_html=True,
+                )
 
         if st.button("🔲 Generate QR Code", use_container_width=True):
-            if not upi_id or not payee_name:
-                st.error("Please enter your UPI ID and Name.")
+            if use_mobile:
+                if not mobile_raw or not payee_name:
+                    st.error("Please enter your mobile number and business name.")
+                else:
+                    _generate_qr_mobile(mobile_raw, payee_name, amount)
             else:
-                _generate_qr(upi_id, payee_name, amount, note)
+                if not upi_id or not payee_name:
+                    st.error("Please enter your UPI ID and business name.")
+                else:
+                    _generate_qr(upi_id, payee_name, amount, "")
 
 
 # ---------------------------------------------------------------------------
-# UPI ID validator – must be of the form  localpart@handle
+# Validators
 # ---------------------------------------------------------------------------
-_UPI_RE = re.compile(r'^[a-zA-Z0-9._\-]{2,256}@[a-zA-Z]{2,64}$')
+_UPI_RE    = re.compile(r'^[a-zA-Z0-9._\-]{2,256}@[a-zA-Z]{2,64}$')
+_MOBILE_RE = re.compile(r'^(?:\+91[\-\s]?)?([6-9]\d{9})$')
 
 
 def _validate_upi_id(upi_id: str) -> str | None:
@@ -1125,58 +1182,61 @@ def _validate_upi_id(upi_id: str) -> str | None:
         return "UPI ID cannot be empty."
     if not _UPI_RE.match(upi_id):
         return (
-            f"**'{upi_id}'** does not look like a valid UPI ID.  "
-            "A valid UPI ID must follow the format `localpart@handle`  "
-            "(e.g. `meena@upi`, `9876543210@paytm`, `name@oksbi`).  "
-            "Please correct it and try again."
+            f"**'{upi_id}'** does not look like a valid UPI ID.  \n"
+            "A valid UPI ID must follow the format `localpart@handle`  \n"
+            "Examples: `ajay@okaxis`, `shop@paytm`, `merchant@ybl`, `9876543210@upi`  \n"
+            "Copy it exactly from your BHIM / PhonePe / Paytm profile and try again."
         )
     return None
 
 
-def _generate_qr(upi_id: str, payee_name: str, amount: str, note: str):
-    """Generate a UPI QR code using qrcode library."""
+def _validate_mobile(raw: str) -> tuple[str | None, str | None]:
+    """
+    Validate an Indian mobile number.
+    Returns (normalised_10_digit, error_string).
+    One of the two is always None.
 
-    # --- Validate UPI ID first ---
-    upi_id = upi_id.strip()
-    err = _validate_upi_id(upi_id)
-    if err:
-        st.error(err)
-        return
+    Accepted inputs:
+      9876543210          plain 10-digit
+      +919876543210       E.164 with +
+      +91 98765 43210     E.164 with spaces
+      91-9876543210       country-code without +, with hyphen
+      919876543210        bare 12-digit with country code
+    """
+    cleaned = raw.strip().replace(" ", "").replace("-", "")
+    m = _MOBILE_RE.match(cleaned)
+    if not m:
+        # Try stripping a bare '91' prefix (12-digit, no '+')
+        if len(cleaned) == 12 and cleaned.startswith("91"):
+            m = re.match(r'^([6-9]\d{9})$', cleaned[2:])
+    if not m:
+        return None, (
+            f"**'{raw.strip()}'** is not a valid Indian mobile number.  \n"
+            "Enter a 10-digit number starting with 6–9, "
+            "optionally prefixed with +91, e.g. `9876543210` or `+919876543210`."
+        )
+    return m.group(1), None
 
-    payee_name = payee_name.strip()
 
+# ---------------------------------------------------------------------------
+# Shared QR rendering helper
+# ---------------------------------------------------------------------------
+def _render_qr_output(upi_string: str, pa_display: str, payee_name: str, payee_name_safe: str):
+    """Render the QR image, download button and info messages."""
     try:
         import qrcode  # type: ignore
         from PIL import Image  # noqa: F401 – required by qrcode internally
 
-        # --- Build UPI deep-link string with proper URL-encoding ---
-        # RFC 3986 §  safe='' means only unreserved chars are left as-is;
-        # spaces → %20, Hindi/special chars fully percent-encoded.
-        upi_string = (
-            "upi://pay"
-            f"?pa={quote(upi_id, safe='')}"
-            f"&pn={quote(payee_name, safe='')}"
-        )
-        if amount:
-            amount = amount.strip()
-            upi_string += f"&am={quote(amount, safe='')}"
-        if note:
-            note = note.strip()
-            upi_string += f"&tn={quote(note, safe='')}"
-        upi_string += "&cu=INR"
-
-        # --- Generate high-resolution QR (box_size=15 → ~600 px image) ---
         qr = qrcode.QRCode(
-            version=None,                           # auto-select smallest version
-            error_correction=qrcode.constants.ERROR_CORRECT_H,  # 30% damage tolerance
-            box_size=15,                            # 15 px per module → hi-res
-            border=4,                               # 4-module quiet zone (spec minimum)
+            version=None,
+            error_correction=qrcode.constants.ERROR_CORRECT_H,
+            box_size=15,
+            border=4,
         )
         qr.add_data(upi_string)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
 
-        # --- Encode for display & download ---
         buf = io.BytesIO()
         img.save(buf, format="PNG")
         buf.seek(0)
@@ -1190,7 +1250,7 @@ def _generate_qr(upi_id: str, payee_name: str, amount: str, note: str):
                 f'<img src="data:image/png;base64,{img_b64}" '
                 f'style="width:100%;max-width:240px;height:auto">'
                 f'<p>{payee_name}</p>'
-                f'<span style="color:#57606a;font-size:0.85rem">{upi_id}</span>'
+                f'<span style="color:#57606a;font-size:0.85rem">{pa_display}</span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -1198,36 +1258,118 @@ def _generate_qr(upi_id: str, payee_name: str, amount: str, note: str):
             st.download_button(
                 "📥 Download QR Code (PNG)",
                 data=img_bytes,
-                file_name=f"{payee_name.replace(' ', '_')}_UPI_QR.png",
+                file_name=f"{payee_name_safe}_UPI_QR.png",
                 mime="image/png",
                 use_container_width=True,
             )
 
         st.success(
-            f"✅ QR Code generated for **{payee_name}** (`{upi_id}`).  "
-            f"Print this and display it at your stall!"
-        )
-        st.info(
-            "💡 **Tip**: Print in A5 or A4 size, laminate it, and place at the front of your stall.  "
-            "All UPI apps (PhonePe, GPay, Paytm, BHIM) can scan this QR code.  \n"
-            "⚠️ **Always verify** the payment has arrived in your bank app before handing over goods."
+            f"✅ QR Code generated for **{payee_name}** (`{pa_display}`).  \n"
+            "Download it, print it in A5 or A4 size, laminate it, and display it at your stall."
         )
 
-        # Show the encoded UPI string for transparency / debugging
-        with st.expander("🔍 View UPI Payment String"):
+        # Disclaimers — honesty-first
+        st.warning(
+            "⚠️ **Important — test before you use this QR code**  \n"
+            "Scan this QR with a real UPI app (PhonePe, GPay, BHIM, Paytm) on a second phone "
+            "and confirm the correct **merchant name** and **UPI ID** appear on the payment screen "
+            "**before** you start accepting payments from customers.  \n\n"
+            "**What this QR code does NOT guarantee:**  \n"
+            "- It does not confirm that the UPI ID is registered or active.  \n"
+            "- The merchant name shown to the payer is a display label only — "
+            "it is not verified against any bank account or business registration.  \n"
+            "- Always verify the payment has arrived in your bank app "
+            "before handing over goods."
+        )
+
+        with st.expander("🔍 View UPI Payment String (for verification)"):
             st.code(upi_string, language="text")
+            st.caption(
+                "pa = payment address (UPI ID)  ·  "
+                "pn = payee display name  ·  "
+                "cu = currency  ·  "
+                "am = amount (if set)"
+            )
 
     except ImportError:
-        st.error(
-            "QR code library not installed. Run: `pip install qrcode[pil]`"
-        )
-        # Still show a correctly-encoded fallback string
-        fallback = (
-            f"upi://pay?pa={quote(upi_id, safe='')}"
-            f"&pn={quote(payee_name, safe='')}&cu=INR"
-        )
-        st.markdown(f"**Your UPI String**: `{fallback}`")
-        st.info("You can paste this UPI string into any free online QR code generator.")
+        st.error("QR code library not installed. Run: `pip install qrcode[pil]`")
+        st.markdown(f"**Your UPI String**: `{upi_string}`")
+        st.info("Paste the string above into any free online QR code generator.")
+
+
+# ---------------------------------------------------------------------------
+# Public entry points called from the UI
+# ---------------------------------------------------------------------------
+def _generate_qr(upi_id: str, payee_name: str, amount: str, note: str):
+    """Generate a UPI QR from an explicit UPI ID."""
+
+    upi_id = upi_id.strip()
+    err = _validate_upi_id(upi_id)
+    if err:
+        st.error(err)
+        return
+
+    payee_name = payee_name.strip()
+
+    upi_string = (
+        "upi://pay"
+        f"?pa={quote(upi_id, safe='')}"
+        f"&pn={quote(payee_name, safe='')}"
+    )
+    if amount:
+        amount = amount.strip()
+        upi_string += f"&am={quote(amount, safe='')}"
+    if note:
+        note = note.strip()
+        upi_string += f"&tn={quote(note, safe='')}"
+    upi_string += "&cu=INR"
+
+    _render_qr_output(upi_string, upi_id, payee_name, payee_name.replace(" ", "_"))
+
+
+def _generate_qr_mobile(mobile_raw: str, payee_name: str, amount: str):
+    """
+    Handle the mobile-number input path.
+
+    A bare 10-digit number is NOT automatically turned into a UPI ID —
+    the user must confirm their actual UPI payment address first.
+    We generate the QR with  pa=<number>@upi  as a best-effort hint,
+    but show a prominent warning that this may not work if the number
+    is not registered on the NPCI UPI handles (@upi / @ibl / etc.).
+    """
+    mobile, err = _validate_mobile(mobile_raw)
+    if err:
+        st.error(err)
+        return
+
+    payee_name = payee_name.strip()
+
+    # Explain the ambiguity BEFORE generating anything
+    st.warning(
+        "⚠️ **Mobile Number ≠ UPI ID**  \n"
+        f"Your 10-digit number **{mobile}** has been used with the `@upi` handle "
+        f"(`{mobile}@upi`) as a best-effort payment address.  \n\n"
+        "**This may not work** if your number is registered under a different handle "
+        "(e.g. `@paytm`, `@okaxis`, `@ybl`).  \n\n"
+        "To be sure:  \n"
+        "1. Open **BHIM / PhonePe / Paytm / GPay** → Profile → Copy your exact UPI ID.  \n"
+        "2. Switch to **UPI ID** mode above and paste it there.  \n\n"
+        "This tool cannot verify whether your mobile number is registered with UPI "
+        "or which handle it belongs to."
+    )
+
+    pa = f"{mobile}@upi"
+    upi_string = (
+        "upi://pay"
+        f"?pa={quote(pa, safe='')}"
+        f"&pn={quote(payee_name, safe='')}"
+    )
+    if amount:
+        amount = amount.strip()
+        upi_string += f"&am={quote(amount, safe='')}"
+    upi_string += "&cu=INR"
+
+    _render_qr_output(upi_string, pa, payee_name, payee_name.replace(" ", "_"))
 
 
 # ---------------------------------------------------------------------------
